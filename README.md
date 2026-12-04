@@ -4,6 +4,8 @@ A local multi-agent Minecraft survival experiment with live spectator views, dec
 
 [Source video](https://www.youtube.com/watch?v=MmOXAeIpyO8) · [Observation log](observations.csv) · [Baseline results](results/baseline.md) · [OpenRouter slot investigation](results/openrouter-slots.md)
 
+[Colony](colony/README.md) extends the experiment to ten model families and compares private mail with a persistent public board.
+
 Element X left three AI players in a shared Minecraft survival world to see what goals and roles they would choose. The video identifies the platform as Kradle. The challenge menu lists **GPT‑6.1 Sol, Gemini 3.8 Flash, and Claude Opus 5.5**, and marks **Element X Survival** as **Private access**. The menu describes a vanilla survival world and a host who can observe in spectator mode. The narrator says he avoided giving the players specific tasks before day 39. He does show a brief arithmetic question early on, and the mid-video PvP demo is shown as a separate lobby session. [Video setup](https://www.youtube.com/watch?v=MmOXAeIpyO8&t=15s) · [Challenge menu](https://www.youtube.com/watch?v=MmOXAeIpyO8&t=457s)
 
 ## What happened

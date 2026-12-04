@@ -1,0 +1,12 @@
+[
+  {"family": "ChatGPT", "model": "openai/gpt-6.2-astra"},
+  {"family": "Claude", "model": "anthropic/claude-fable-5.2"},
+  {"family": "Gemini", "model": "google/gemini-4-carbon"},
+  {"family": "Muse", "model": "meta/muse-wonder"},
+  {"family": "Grok", "model": "x-ai/grok-4.7"},
+  {"family": "Nemotron", "model": "nvidia/nemotron-3-ultra-550b-a55b"},
+  {"family": "Mistral", "model": "mistralai/mistral-large-4-0"},
+  {"family": "Kimi", "model": "moonshotai/kimi-k3.1-pro"},
+  {"family": "DeepSeek", "model": "deepseek/deepseek-v4-pro-0813"},
+  {"family": "Qwen", "model": "qwen/qwen4-max"}
+]

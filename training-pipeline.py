@@ -8,13 +8,12 @@ from pathlib import Path
 import time
 
 ROOT = Path(__file__).resolve().parent / 'training'
-DATA = ROOT / 'datasets'
 MODELS = {'Gpt', 'Gemini', 'Claude'}
 BUCKET_SECONDS = 900
 
 
-def write_atomic(name, rows, ndjson=True):
-    path = DATA / name
+def write_atomic(directory, name, rows, ndjson=True):
+    path = directory / name
     tmp = path.with_suffix(path.suffix + '.tmp')
     with tmp.open('w', encoding='utf-8') as f:
         if ndjson:
@@ -25,10 +24,10 @@ def write_atomic(name, rows, ndjson=True):
     os.replace(tmp, path)
 
 
-def recover():
+def recover(root=ROOT, agents=MODELS):
     records = {}
-    for name in sorted(MODELS):
-        path = ROOT / 'raw' / f'{name}.jsonl'
+    for name in sorted(agents):
+        path = root / 'raw' / f'{name}.jsonl'
         if not path.exists():
             continue
         with path.open(encoding='utf-8') as source:
@@ -51,8 +50,10 @@ def recover():
     return sorted(result, key=lambda row: (row['at'], row['id']))
 
 
-def export():
-    rows = recover()
+def export(root=ROOT, agents=MODELS):
+    rows = recover(root, agents)
+    directory = root / 'datasets'
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     def epoch(row):
         return int(datetime.fromisoformat(row['at']).timestamp())
     eligible = [row for row in rows if row['outcome_status'] in ('returned', 'spoken')
@@ -72,10 +73,10 @@ def export():
         sft[split].append({'messages': [*row['input']['messages'],
                                         {'role': 'assistant', 'content': row['selected_text']}],
                            'trace_id': row['id'], 'agent': row['agent']})
-    write_atomic('trajectories.jsonl', rows)
+    write_atomic(directory, 'trajectories.jsonl', rows)
     for name, examples in sft.items():
-        write_atomic(f'sft-{name}.jsonl', examples)
-    write_atomic('manifest.json', {
+        write_atomic(directory, f'sft-{name}.jsonl', examples)
+    write_atomic(directory, 'manifest.json', {
         'generated_at': datetime.now(timezone.utc).isoformat(),
         'capture_started_at': rows[0]['at'] if rows else None,
         'training_examples': len(sft['train']), 'validation_examples': len(sft['validation']),
@@ -91,9 +92,11 @@ def export():
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--watch', action='store_true')
+    parser.add_argument('--root', type=Path, default=ROOT, help='Training data directory for this run')
+    parser.add_argument('--agent', action='append', help='Agent trace filename stem. Repeat for each agent.')
     args = parser.parse_args()
     while True:
-        export()
+        export(args.root, args.agent or MODELS)
         if not args.watch:
             break
         time.sleep(30)
