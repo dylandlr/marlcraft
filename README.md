@@ -2,27 +2,12 @@
 
 A local multi-agent Minecraft survival experiment with live spectator views, decision traces, and model latency tracking.
 
-[Source video](https://www.youtube.com/watch?v=MmOXAeIpyO8) · [Observation log](observations.csv) · [Baseline results](results/baseline.md) · [OpenRouter slot investigation](results/openrouter-slots.md)
 
 [Colony](colony/README.md) extends the experiment to ten model families and compares private mail with a persistent public board.
 
-Element X left three AI players in a shared Minecraft survival world to see what goals and roles they would choose. The video identifies the platform as Kradle. The challenge menu lists **GPT‑6.1 Sol, Gemini 3.8 Flash, and Claude Opus 5.5**, and marks **Element X Survival** as **Private access**. The menu describes a vanilla survival world and a host who can observe in spectator mode. The narrator says he avoided giving the players specific tasks before day 39. He does show a brief arithmetic question early on, and the mid-video PvP demo is shown as a separate lobby session. [Video setup](https://www.youtube.com/watch?v=MmOXAeIpyO8&t=15s) · [Challenge menu](https://www.youtube.com/watch?v=MmOXAeIpyO8&t=457s)
+[Challenge menu](https://www.youtube.com/watch?v=MmOXAeIpyO8&t=457s)
 
-## What happened
-
-| Game day | Video | Observation |
-| --- | --- | --- |
-| 1 | [0:40](https://www.youtube.com/watch?v=MmOXAeIpyO8&t=40s) | The three agents plan a shared base near spawn. GPT builds a shelter and repairs it after a creeper explosion. |
-| 2–10 | [2:58](https://www.youtube.com/watch?v=MmOXAeIpyO8&t=178s) | GPT and Gemini spend much of their time around the base and livestock. Claude mines deeper and obtains stronger gear, then loses gear and rebuilds after deaths. |
-| 11 | [7:23](https://www.youtube.com/watch?v=MmOXAeIpyO8&t=443s) | The team builds and lights a portal. Claude enters the Nether. |
-| 17–38 | [10:20](https://www.youtube.com/watch?v=MmOXAeIpyO8&t=620s) | The agents bridge in the Nether and find a fortress. Repeated deaths interrupt progress. Claude reaches a blaze spawner and dies on day 38. |
-| 39 | [11:57](https://www.youtube.com/watch?v=MmOXAeIpyO8&t=717s) | The pre-assistance base has shelter, beds, a wheat farm, livestock pens, chests, and furnaces. The host then supplies materials. Chat confirms pearls, blaze rods, and diamonds. The agents craft Eyes of Ender, find the stronghold, and enter the End. |
-| 39–41 | [12:45](https://www.youtube.com/watch?v=MmOXAeIpyO8&t=765s) | The narrator reports two crystals destroyed by the agents, then removes the remaining crystals himself. The agents defeat the dragon on day 41. |
-| 42–44 | [14:45](https://www.youtube.com/watch?v=MmOXAeIpyO8&t=885s) | The host helps locate the End City. Gemini obtains the elytra on day 44. |
-
-The footage shows the host preparing other equipment, including bows and arrows. Exact item totals received by each agent, the world seed, the full starting prompts, model settings, and the method of End City assistance are unavailable. The narrator says the Kradle agents could locate blocks through obstructions, which matters when interpreting mining and navigation. [Nether observation](https://www.youtube.com/watch?v=MmOXAeIpyO8&t=488s) · [Supply handoff](https://www.youtube.com/watch?v=MmOXAeIpyO8&t=721s) · [End City assistance](https://www.youtube.com/watch?v=MmOXAeIpyO8&t=885s)
-
-## Replication protocol
+## protocol
 
 1. **Start a fresh shared survival world.** With challenge access, join `play.kradle.ai` in Minecraft and open **Games → Experimental challenges → Element X Survival** (Eye of Ender). The server answered its Java status request on December 2, 2026. Access to the specific menu entry requires verification in-game. For a local run, use the launcher below.
 2. **Observe through day 39.** Start all three agents together at world spawn. Let them choose roles and goals. Keep the host in spectator mode and leave starter inventories empty. Record the seed, version, difficulty, model IDs, start time, and any messages or game changes from the host. Use the same broad instruction for all agents if the harness needs one: “Play survival Minecraft, choose your own goals, and coordinate with the other players when useful.”
