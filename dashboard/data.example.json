@@ -1,0 +1,222 @@
+{
+  "surface": "dashboard",
+  "title": "Minecraft agent monitor",
+  "id": "dashboard:ca5d1202-9bbc-4904-91ae-e74c5ba58908",
+  "buildStatus": "complete",
+  "status": "reviewed",
+  "filters": [],
+  "exportPreferences": {
+    "selected": null,
+    "destinations": []
+  },
+  "queries": {
+    "decisions": {
+      "rows": [],
+      "source": {
+        "title": "training/datasets/trajectories.jsonl",
+        "description": "Parsed from the local experiment logs.",
+        "evidenceFlow": [
+          {
+            "title": "Local logs",
+            "detail": "Read training/datasets/trajectories.jsonl in run-logs. Parse the matching server or adapter records using dashboard-feed.py and refresh through GET /api/telemetry."
+          }
+        ]
+      }
+    },
+    "dataset": {
+      "rows": [],
+      "source": {
+        "title": "training/datasets/manifest.json",
+        "description": "Parsed from the local experiment logs.",
+        "evidenceFlow": [
+          {
+            "title": "Local logs",
+            "detail": "Read training/datasets/manifest.json in run-logs. Parse the matching server or adapter records using dashboard-feed.py and refresh through GET /api/telemetry."
+          }
+        ]
+      }
+    },
+    "clips": {
+      "rows": [],
+      "source": {
+        "title": "training/footage clip metadata",
+        "description": "Parsed from the local experiment logs.",
+        "evidenceFlow": [
+          {
+            "title": "Local logs",
+            "detail": "Read training/footage clip metadata in run-logs. Parse the matching server or adapter records using dashboard-feed.py and refresh through GET /api/telemetry."
+          }
+        ]
+      }
+    },
+    "communications": {
+      "rows": [],
+      "source": {
+        "title": "world.log",
+        "description": "Parsed from the local experiment logs.",
+        "evidenceFlow": [
+          {
+            "title": "Local logs",
+            "detail": "Read world.log in run-logs. Parse the matching server or adapter records using dashboard-feed.py and refresh through GET /api/telemetry."
+          }
+        ]
+      }
+    },
+    "communication_mix": {
+      "rows": [],
+      "source": {
+        "title": "world.log",
+        "description": "Parsed from the local experiment logs.",
+        "evidenceFlow": [
+          {
+            "title": "Local logs",
+            "detail": "Read world.log in run-logs. Parse the matching server or adapter records using dashboard-feed.py and refresh through GET /api/telemetry."
+          }
+        ]
+      }
+    },
+    "summary": {
+      "rows": [],
+      "source": {
+        "title": "world.log, watch.log, and run.json",
+        "description": "Parsed from the local experiment logs.",
+        "evidenceFlow": [
+          {
+            "title": "Local logs",
+            "detail": "Read world.log, watch.log, and run.json in run-logs. Parse the matching server or adapter records using dashboard-feed.py and refresh through GET /api/telemetry."
+          }
+        ]
+      }
+    },
+    "agents": {
+      "rows": [],
+      "source": {
+        "title": "world.log",
+        "description": "Parsed from the local experiment logs.",
+        "evidenceFlow": [
+          {
+            "title": "Local logs",
+            "detail": "Read world.log in run-logs. Parse the matching server or adapter records using dashboard-feed.py and refresh through GET /api/telemetry."
+          }
+        ]
+      }
+    },
+    "history": {
+      "rows": [],
+      "source": {
+        "title": "world.log",
+        "description": "Parsed from the local experiment logs.",
+        "evidenceFlow": [
+          {
+            "title": "Local logs",
+            "detail": "Read world.log in run-logs. Parse the matching server or adapter records using dashboard-feed.py and refresh through GET /api/telemetry."
+          }
+        ]
+      }
+    },
+    "positions": {
+      "rows": [],
+      "source": {
+        "title": "agent-telemetry.jsonl",
+        "description": "Parsed from the local experiment logs.",
+        "evidenceFlow": [
+          {
+            "title": "Local logs",
+            "detail": "Read agent-telemetry.jsonl in run-logs. Parse the matching server or adapter records using dashboard-feed.py and refresh through GET /api/telemetry."
+          }
+        ]
+      }
+    },
+    "outcomes": {
+      "rows": [],
+      "source": {
+        "title": "agent-telemetry.jsonl",
+        "description": "Parsed from the local experiment logs.",
+        "evidenceFlow": [
+          {
+            "title": "Local logs",
+            "detail": "Read agent-telemetry.jsonl in run-logs. Parse the matching server or adapter records using dashboard-feed.py and refresh through GET /api/telemetry."
+          }
+        ]
+      }
+    },
+    "mix": {
+      "rows": [],
+      "source": {
+        "title": "agent-telemetry.jsonl",
+        "description": "Parsed from the local experiment logs.",
+        "evidenceFlow": [
+          {
+            "title": "Local logs",
+            "detail": "Read agent-telemetry.jsonl in run-logs. Parse the matching server or adapter records using dashboard-feed.py and refresh through GET /api/telemetry."
+          }
+        ]
+      }
+    },
+    "latency": {
+      "rows": [],
+      "source": {
+        "title": "model-latency.jsonl",
+        "description": "Parsed from the local experiment logs.",
+        "evidenceFlow": [
+          {
+            "title": "Local logs",
+            "detail": "Read model-latency.jsonl in run-logs. Parse the matching server or adapter records using dashboard-feed.py and refresh through GET /api/telemetry."
+          }
+        ]
+      }
+    },
+    "milestones": {
+      "rows": [],
+      "source": {
+        "title": "world.log",
+        "description": "Parsed from the local experiment logs.",
+        "evidenceFlow": [
+          {
+            "title": "Local logs",
+            "detail": "Read world.log in run-logs. Parse the matching server or adapter records using dashboard-feed.py and refresh through GET /api/telemetry."
+          }
+        ]
+      }
+    },
+    "diagnostics": {
+      "rows": [],
+      "source": {
+        "title": "agents.log",
+        "description": "Parsed from the local experiment logs.",
+        "evidenceFlow": [
+          {
+            "title": "Local logs",
+            "detail": "Read agents.log in run-logs. Parse the matching server or adapter records using dashboard-feed.py and refresh through GET /api/telemetry."
+          }
+        ]
+      }
+    },
+    "events": {
+      "rows": [],
+      "source": {
+        "title": "world.log",
+        "description": "Parsed from the local experiment logs.",
+        "evidenceFlow": [
+          {
+            "title": "Local logs",
+            "detail": "Read world.log in run-logs. Parse the matching server or adapter records using dashboard-feed.py and refresh through GET /api/telemetry."
+          }
+        ]
+      }
+    },
+    "errors": {
+      "rows": [],
+      "source": {
+        "title": "agents.log",
+        "description": "Parsed from the local experiment logs.",
+        "evidenceFlow": [
+          {
+            "title": "Local logs",
+            "detail": "Read agents.log in run-logs. Parse the matching server or adapter records using dashboard-feed.py and refresh through GET /api/telemetry."
+          }
+        ]
+      }
+    }
+  }
+}

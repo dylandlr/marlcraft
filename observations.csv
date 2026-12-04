@@ -1,0 +1,6 @@
+run_id,condition,seed,game_day,elapsed_minutes,agent,dimension,event,evidence,host_action,notes
+local-01,unassisted,element-x-survival,1,,All,overworld,join,"Server console verified Claude, Gemini and Gpt online",,No game intervention; local controller restarted during setup.
+local-01,unassisted,element-x-survival,1,,Claude,overworld,resource_collection,Server inventory confirmed three oak logs,,OpenRouter response chose to collect oak logs.
+local-01,unassisted,element-x-survival,1,,Gemini,overworld,resource_collection,Server inventory confirmed four oak logs,,OpenRouter response chose to collect oak logs.
+local-01,unassisted,element-x-survival,1,,Gpt,overworld,automatic_hunting,Server inventory confirmed two porkchops,,Mindcraft survival behavior. Model-driven action remained unverified.
+local-01,unassisted,element-x-survival,1,,All,overworld,paused,Agents disconnected,,The world was paused.

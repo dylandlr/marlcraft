@@ -1,0 +1,941 @@
+diff --git a/package.json b/package.json
+index 883f589..389d35b 100644
+--- a/package.json
++++ b/package.json
+@@ -16,9 +16,9 @@
+         "globals": "^15.11.0",
+         "google-translate-api-x": "^10.7.1",
+         "groq-sdk": "^0.15.0",
+-        "minecraft-data": "^3.97.0",
+         "minecraft-assets": "^1.16.0",
+-        "mineflayer": "^4.33.0",
++        "minecraft-data": "3.119.0",
++        "mineflayer": "4.33.0",
+         "mineflayer-armor-manager": "^2.0.1",
+         "mineflayer-auto-eat": "^3.3.6",
+         "mineflayer-collectblock": "^1.4.1",
+@@ -38,8 +38,8 @@
+         "yargs": "^17.7.2"
+     },
+     "overrides": {
+-      "canvas": "^3.1.0",
+-      "gl": "^8.1.6"
++        "canvas": "^3.1.0",
++        "gl": "^8.1.6"
+     },
+     "scripts": {
+         "postinstall": "patch-package",
+diff --git a/patches/mineflayer+4.33.0.patch b/patches/mineflayer+4.33.0.patch
+index 2abb3b7..f22ace3 100644
+--- a/patches/mineflayer+4.33.0.patch
++++ b/patches/mineflayer+4.33.0.patch
+@@ -18,6 +18,32 @@ index 496cf63..813a667 100644
+        !bot.entity.onGround,
+        enchantments,
+        bot.entity.effects
++diff --git a/node_modules/mineflayer/lib/plugins/entities.js b/node_modules/mineflayer/lib/plugins/entities.js
++index 666b0b3..6b0d04d 100644
++--- a/node_modules/mineflayer/lib/plugins/entities.js
+++++ b/node_modules/mineflayer/lib/plugins/entities.js
++@@ -271,7 +271,9 @@ function inject (bot) {
++     entity.pitch = conv.fromNotchianPitchByte(packet.pitch)
++     entity.headPitch = conv.fromNotchianPitchByte(packet.headPitch)
++ 
++-    const notchVel = new Vec3(packet.velocityX, packet.velocityY, packet.velocityZ)
+++    const notchVel = packet.velocity
+++      ? new Vec3(packet.velocity.x, packet.velocity.y, packet.velocity.z)
+++      : new Vec3(packet.velocityX, packet.velocityY, packet.velocityZ)
++     entity.velocity.update(conv.fromNotchVelocity(notchVel))
++     entity.metadata = parseMetadata(packet.metadata, entity.metadata)
++ 
++@@ -281,7 +283,9 @@ function inject (bot) {
++   bot._client.on('entity_velocity', (packet) => {
++     // entity velocity
++     const entity = fetchEntity(packet.entityId)
++-    const notchVel = new Vec3(packet.velocityX, packet.velocityY, packet.velocityZ)
+++    const notchVel = packet.velocity
+++      ? new Vec3(packet.velocity.x, packet.velocity.y, packet.velocity.z)
+++      : new Vec3(packet.velocityX, packet.velocityY, packet.velocityZ)
++     entity.velocity.update(conv.fromNotchVelocity(notchVel))
++   })
++ 
+ diff --git a/node_modules/mineflayer/lib/plugins/inventory.js b/node_modules/mineflayer/lib/plugins/inventory.js
+ index 70db312..93d2054 100644
+ --- a/node_modules/mineflayer/lib/plugins/inventory.js
+@@ -39,6 +65,31 @@ index 70db312..93d2054 100644
+        })
+      }
+    }
++diff --git a/node_modules/mineflayer/lib/plugins/physics.js b/node_modules/mineflayer/lib/plugins/physics.js
++index 0bcf679..3512ad2 100644
++--- a/node_modules/mineflayer/lib/plugins/physics.js
+++++ b/node_modules/mineflayer/lib/plugins/physics.js
++@@ -154,6 +154,12 @@ function inject (bot, { physicsEnabled, maxCatchupTicks }) {
++     // Only send updates for 20 ticks after death
++     if (isEntityRemoved()) return
++ 
+++    // Keep non-finite rotations out of movement packets.
+++    if (!Number.isFinite(lastSentYaw)) lastSentYaw = 0
+++    if (!Number.isFinite(lastSentPitch)) lastSentPitch = 0
+++    if (!Number.isFinite(bot.entity.yaw)) bot.entity.yaw = lastSentYaw
+++    if (!Number.isFinite(bot.entity.pitch)) bot.entity.pitch = lastSentPitch
+++
++     // Increment the yaw in baby steps so that notchian clients (not the server) can keep up.
++     const dYaw = deltaYaw(bot.entity.yaw, lastSentYaw)
++     const dPitch = bot.entity.pitch - (lastSentPitch || 0)
++@@ -322,6 +328,7 @@ function inject (bot, { physicsEnabled, maxCatchupTicks }) {
++   })
++ 
++   bot.look = async (yaw, pitch, force) => {
+++    if (!Number.isFinite(yaw) || !Number.isFinite(pitch)) return
++     if (!lookingTask.done) {
++       lookingTask.finish() // finish the previous one
++     }
+ diff --git a/node_modules/mineflayer/lib/plugins/place_block.js b/node_modules/mineflayer/lib/plugins/place_block.js
+ index fdaec6b..08983b6 100644
+ --- a/node_modules/mineflayer/lib/plugins/place_block.js
+diff --git a/patches/mineflayer-pathfinder+2.4.5.patch b/patches/mineflayer-pathfinder+2.4.5.patch
+index a3c808e..cb046a5 100644
+--- a/patches/mineflayer-pathfinder+2.4.5.patch
++++ b/patches/mineflayer-pathfinder+2.4.5.patch
+@@ -83,6 +83,53 @@ index b38bd30..2ca8205 100644
+      } else if (stateMovements.allowSprinting && physics.canStraightLine(path, true)) {
+        bot.setControlState('jump', false)
+        bot.setControlState('sprint', true)
++diff --git a/node_modules/mineflayer-pathfinder/lib/astar.js b/node_modules/mineflayer-pathfinder/lib/astar.js
++index e7a82cb..aa7b561 100644
++--- a/node_modules/mineflayer-pathfinder/lib/astar.js
+++++ b/node_modules/mineflayer-pathfinder/lib/astar.js
++@@ -1,6 +1,7 @@
++ const { performance } = require('perf_hooks')
++ 
++ const Heap = require('./heap.js')
+++const MAX_SEARCH_NODES = 12000
++ 
++ class PathNode {
++   constructor () {
++@@ -24,6 +25,7 @@ class PathNode {
++ function reconstructPath (node) {
++   const path = []
++   while (node.parent) {
+++    if (path.length >= MAX_SEARCH_NODES) return null
++     path.push(node.data)
++     node = node.parent
++   }
++@@ -53,13 +55,14 @@ class AStar {
++   }
++ 
++   makeResult (status, node) {
+++    const path = reconstructPath(node)
++     return {
++-      status,
+++      status: path ? status : 'noPath',
++       cost: node.g,
++       time: performance.now() - this.startTime,
++       visitedNodes: this.closedDataSet.size,
++       generatedNodes: this.closedDataSet.size + this.openHeap.size(),
++-      path: reconstructPath(node),
+++      path: path ?? [],
++       context: this
++     }
++   }
++@@ -67,6 +70,9 @@ class AStar {
++   compute () {
++     const computeStartTime = performance.now()
++     while (!this.openHeap.isEmpty()) {
+++      if (this.closedDataSet.size + this.openDataMap.size >= MAX_SEARCH_NODES) {
+++        return this.makeResult('timeout', this.bestNode)
+++      }
++       if (performance.now() - computeStartTime > this.tickTimeout) { // compute time per tick
++         return this.makeResult('partial', this.bestNode)
++       }
+ diff --git a/node_modules/mineflayer-pathfinder/lib/movements.js b/node_modules/mineflayer-pathfinder/lib/movements.js
+ index a7e3505..84a0841 100644
+ --- a/node_modules/mineflayer-pathfinder/lib/movements.js
+diff --git a/patches/prismarine-viewer+1.33.0.patch b/patches/prismarine-viewer+1.33.0.patch
+index 3ef7a5a..8a1be62 100644
+--- a/patches/prismarine-viewer+1.33.0.patch
++++ b/patches/prismarine-viewer+1.33.0.patch
+@@ -1,3 +1,40 @@
++diff --git a/node_modules/prismarine-viewer/lib/mineflayer.js b/node_modules/prismarine-viewer/lib/mineflayer.js
++index 06634bf..8a1f32f 100644
++--- a/node_modules/prismarine-viewer/lib/mineflayer.js
+++++ b/node_modules/prismarine-viewer/lib/mineflayer.js
++@@ -1,7 +1,7 @@
++ const EventEmitter = require('events')
++ const { WorldView } = require('../viewer')
++ 
++-module.exports = (bot, { viewDistance = 6, firstPerson = false, port = 3000, prefix = '' }) => {
+++module.exports = (bot, { viewDistance = 6, firstPerson = false, port = 3000, host = '127.0.0.1', prefix = '' }) => {
++   const express = require('express')
++ 
++   const app = express()
++@@ -69,17 +69,21 @@ module.exports = (bot, { viewDistance = 6, firstPerson = false, port = 3000, pre
++       worldView.updatePosition(bot.entity.position)
++     }
++ 
+++    botPosition()
+++    const refreshPosition = setInterval(botPosition, 1000)
+++    refreshPosition.unref()
++     bot.on('move', botPosition)
++     worldView.listenToBot(bot)
++     socket.on('disconnect', () => {
+++      clearInterval(refreshPosition)
++       bot.removeListener('move', botPosition)
++       worldView.removeListenersFromBot(bot)
++       sockets.splice(sockets.indexOf(socket), 1)
++     })
++   })
++ 
++-  http.listen(port, () => {
++-    console.log(`Prismarine viewer web server running on *:${port}`)
+++  http.listen(port, host, () => {
+++    console.log(`Prismarine viewer web server running on ${host}:${port}`)
++   })
++ 
++   bot.viewer.close = () => {
+ diff --git a/node_modules/prismarine-viewer/viewer/lib/entity/Entity.js b/node_modules/prismarine-viewer/viewer/lib/entity/Entity.js
+ index 8945452..dab25be 100644
+ --- a/node_modules/prismarine-viewer/viewer/lib/entity/Entity.js
+diff --git a/src/agent/action_manager.js b/src/agent/action_manager.js
+index 9b9d0d2..9ec6e20 100644
+--- a/src/agent/action_manager.js
++++ b/src/agent/action_manager.js
+@@ -26,7 +26,7 @@ export class ActionManager {
+     async stop() {
+         if (!this.executing) return;
+         const timeout = setTimeout(() => {
+-            this.agent.cleanKill('Code execution refused stop after 10 seconds. Killing process.');
++            this.agent.cleanKill(`Action ${this.currentActionLabel} refused to stop after 10 seconds. Killing process.`);
+         }, 10000);
+         while (this.executing) {
+             this.agent.requestInterrupt();
+@@ -174,4 +174,4 @@ export class ActionManager {
+         }, TIMEOUT_MINS * 60 * 1000);
+     }
+ 
+-}
+\ No newline at end of file
++}
+diff --git a/src/agent/agent.js b/src/agent/agent.js
+index 5f5bf31..82669f2 100644
+--- a/src/agent/agent.js
++++ b/src/agent/agent.js
+@@ -1,10 +1,12 @@
++import { recordDecision, trainingEvent } from './training_trace.js';
++import { recordExperimentAction, startExperimentTelemetry, startWorkerMemoryTelemetry } from './experiment_telemetry.js';
+ import { History } from './history.js';
+ import { Coder } from './coder.js';
+ import { VisionInterpreter } from './vision/vision_interpreter.js';
+ import { Prompter } from '../models/prompter.js';
+ import { initModes } from './modes.js';
+ import { initBot } from '../utils/mcdata.js';
+-import { containsCommand, commandExists, executeCommand, truncCommandMessage, isAction, blacklistCommands } from './commands/index.js';
++import { containsCommand, commandExists, executeCommand, truncCommandMessage, isAction, blacklistCommands, parseCommandMessage } from './commands/index.js';
+ import { ActionManager } from './action_manager.js';
+ import { NPCContoller } from './npc/controller.js';
+ import { MemoryBank } from './memory_bank.js';
+@@ -121,6 +123,8 @@ export class Agent {
+               
+                 this._setupEventHandlers(save_data, init_message);
+                 this.startEvents();
++                startExperimentTelemetry(this);
++                startWorkerMemoryTelemetry(this);
+               
+                 if (!load_mem) {
+                     if (settings.task) {
+@@ -194,15 +198,20 @@ export class Agent {
+             bannedFood: ["rotten_flesh", "spider_eye", "poisonous_potato", "pufferfish", "chicken"]
+         };
+ 
++        const canResumeConversation = save_data?.last_sender &&
++            convoManager.otherAgentInGame(save_data.last_sender);
+         if (save_data?.self_prompt) {
+             if (init_message) {
+                 this.history.add('system', init_message);
+             }
+             await this.self_prompter.handleLoad(save_data.self_prompt, save_data.self_prompting_state);
++            if (this.self_prompter.isPaused() && !canResumeConversation) {
++                this.self_prompter.start();
++            }
+         }
+         if (save_data?.last_sender) {
+             this.last_sender = save_data.last_sender;
+-            if (convoManager.otherAgentInGame(this.last_sender)) {
++            if (canResumeConversation) {
+                 const msg_package = {
+                     message: `You have restarted and this message is auto-generated. Continue the conversation with me.`,
+                     start: true
+@@ -210,7 +219,7 @@ export class Agent {
+                 convoManager.receiveFromBot(this.last_sender, msg_package);
+             }
+         }
+-        else if (init_message) {
++        else if (init_message && !this.self_prompter.isActive()) {
+             await this.handleMessage('system', init_message, 2);
+         }
+         else {
+@@ -231,11 +240,18 @@ export class Agent {
+     }
+ 
+     requestInterrupt() {
++        const firstRequest = !this.bot.interrupt_code;
+         this.bot.interrupt_code = true;
+         this.bot.stopDigging();
+-        this.bot.collectBlock.cancelTask();
+-        this.bot.pathfinder.stop();
++        if (firstRequest) {
++            // cancelTask waits for collectBlock_finished and adds a listener each time.
++            this.bot.collectBlock.cancelTask().catch(error => {
++                console.warn('Collection cancellation failed:', error.message);
++            });
++        }
+         this.bot.pvp.stop();
++        this.bot.pathfinder.stop();
++        this.bot.pathfinder.setGoal(null);
+     }
+ 
+     clearBotLogs() {
+@@ -317,7 +333,12 @@ export class Agent {
+         for (let i=0; i<max_responses; i++) {
+             if (checkInterrupt()) break;
+             let history = this.history.getHistory();
+-            let res = await this.prompter.promptConvo(history);
++            let exchange;
++            let res = await this.prompter.promptConvo(history, value => { exchange = value; });
++            const decisionId = recordDecision(this.name, source, exchange, res);
++            const trace = (kind, fields = {}) => {
++                if (decisionId) trainingEvent(this.name, { kind, id: decisionId, ...fields });
++            };
+ 
+             console.log(`${this.name} full response to ${source}: ""${res}""`);
+ 
+@@ -333,12 +354,18 @@ export class Agent {
+                 this.history.add(this.name, res);
+                 
+                 if (!commandExists(command_name)) {
+-                    this.history.add('system', `Command ${command_name} does not exist.`);
++                    const feedback = `Command ${command_name} does not exist.`;
++                    trace('action', { command: command_name, action_input: res, arguments: null });
++                    trace('outcome', { status: 'invalid', command: command_name, action_output_type: 'string', action_output: feedback });
++                    this.history.add('system', feedback);
+                     console.warn('Agent hallucinated command:', command_name)
+                     continue;
+                 }
+ 
+-                if (checkInterrupt()) break;
++                if (checkInterrupt()) {
++                    trace('outcome', { status: 'cancelled', command: command_name, action_input: res });
++                    break;
++                }
+                 this.self_prompter.handleUserPromptedCmd(self_prompt, isAction(command_name));
+ 
+                 if (settings.show_command_syntax === "full") {
+@@ -359,8 +386,20 @@ export class Agent {
+                         this.routeResponse(source, pre_message);
+                 }
+ 
+-                let execute_res = await executeCommand(this, res);
++                const parsed = parseCommandMessage(res);
++                trace('action', { command: command_name, action_input: res,
++                    arguments: typeof parsed === 'object' ? parsed.args : null });
++                let execute_res;
++                try {
++                    execute_res = await executeCommand(this, res, parsed);
++                    trace('outcome', { status: typeof parsed === 'string' ? 'invalid' : 'returned',
++                        command: command_name, action_output_type: typeof execute_res, action_output: execute_res ?? null });
++                } catch (error) {
++                    trace('outcome', { status: 'threw', command: command_name, action_output: String(error) });
++                    throw error;
++                }
+ 
++                if (isAction(command_name)) recordExperimentAction(this, command_name, execute_res);
+                 console.log('Agent executed:', command_name, 'and got:', execute_res);
+                 used_command = true;
+ 
+@@ -370,6 +409,7 @@ export class Agent {
+                     break;
+             }
+             else { // conversation response
++                trace('outcome', { status: 'spoken', action_output: res });
+                 this.history.add(this.name, res);
+                 this.routeResponse(source, res);
+                 break;
+@@ -529,6 +569,7 @@ export class Agent {
+     
+ 
+     cleanKill(msg='Killing agent process...', code=1) {
++        console.warn('Agent shutdown:', this.name, msg);
+         this.history.add('system', msg);
+         this.bot.chat(code > 1 ? 'Restarting.': 'Exiting.');
+         this.history.save();
+diff --git a/src/agent/commands/index.js b/src/agent/commands/index.js
+index 7ada040..b6c1c16 100644
+--- a/src/agent/commands/index.js
++++ b/src/agent/commands/index.js
+@@ -209,8 +209,7 @@ function numParams(command) {
+     return commandParams(command).length;
+ }
+ 
+-export async function executeCommand(agent, message) {
+-    let parsed = parseCommandMessage(message);
++export async function executeCommand(agent, message, parsed = parseCommandMessage(message)) {
+     if (typeof parsed === 'string')
+         return parsed; //The command was incorrectly formatted or an invalid input was given.
+     else {
+diff --git a/src/agent/library/skills.js b/src/agent/library/skills.js
+index a875ce7..3464bb5 100644
+--- a/src/agent/library/skills.js
++++ b/src/agent/library/skills.js
+@@ -449,11 +449,9 @@ export async function collectBlock(bot, blockType, num=1, exclude=null) {
+     // Blocks to ignore safety for, usually next to lava/water
+     const unsafeBlocks = ['obsidian'];
+ 
++    const blockIds = blocktypes.map(type => mc.getBlockId(type)).filter(Number.isInteger);
+     for (let i=0; i<num; i++) {
+-        let blocks = world.getNearestBlocksWhere(bot, block => {
+-            if (!blocktypes.includes(block.name)) {
+-                return false;
+-            }
++        const positions = bot.findBlocks({ matching: blockIds, maxDistance: 64, count: 1, useExtraInfo: block => {
+             if (exclude) {
+                 for (let position of exclude) {
+                     if (block.position.x === position.x && block.position.y === position.y && block.position.z === position.z) {
+@@ -467,7 +465,8 @@ export async function collectBlock(bot, blockType, num=1, exclude=null) {
+             }
+             
+             return movements.safeToBreak(block) || unsafeBlocks.includes(block.name);
+-        }, 64, 1);
++        } });
++        const blocks = positions.map(position => bot.blockAt(position)).filter(Boolean);
+ 
+         if (blocks.length === 0) {
+             if (collected === 0)
+diff --git a/src/agent/modes.js b/src/agent/modes.js
+index fd7993e..d331a27 100644
+--- a/src/agent/modes.js
++++ b/src/agent/modes.js
+@@ -123,10 +123,18 @@ const modes_list = [
+                 say(agent, 'I\'m stuck!');
+                 this.stuck_time = 0;
+                 execute(this, agent, async () => {
+-                    const crashTimeout = setTimeout(() => { agent.cleanKill("Got stuck and couldn't get unstuck") }, 10000);
+-                    await skills.moveAway(bot, 5);
+-                    clearTimeout(crashTimeout);
+-                    say(agent, 'I\'m free.');
++                    let expired = false;
++                    const cancelTimeout = setTimeout(() => {
++                        expired = true;
++                        agent.requestInterrupt();
++                        console.warn('Unstuck movement cancelled:', agent.name);
++                    }, 10000);
++                    try {
++                        const moved = await skills.moveAway(bot, 5);
++                        if (moved && !expired) say(agent, 'I\'m free.');
++                    } finally {
++                        clearTimeout(cancelTimeout);
++                    }
+                 });
+             }
+             this.last_time = Date.now();
+diff --git a/src/agent/vision/browser_viewer.js b/src/agent/vision/browser_viewer.js
+index 6cce3ed..95ecaff 100644
+--- a/src/agent/vision/browser_viewer.js
++++ b/src/agent/vision/browser_viewer.js
+@@ -4,5 +4,5 @@ const mineflayerViewer = prismarineViewer.mineflayer;
+ 
+ export function addBrowserViewer(bot, count_id) {
+     if (settings.render_bot_view)
+-        mineflayerViewer(bot, { port: 3000+count_id, firstPerson: true, });
++        mineflayerViewer(bot, { port: 3000+count_id, firstPerson: true, viewDistance: 2, host: '127.0.0.1', });
+ }
+\ No newline at end of file
+diff --git a/src/mindcraft/mindserver.js b/src/mindcraft/mindserver.js
+index da2560a..667ba14 100644
+--- a/src/mindcraft/mindserver.js
++++ b/src/mindcraft/mindserver.js
+@@ -198,12 +198,13 @@ export function createMindServer(host_public = false, port = 8080) {
+         });
+ 
+         socket.on('chat-message', (agentName, json) => {
+-            if (!agent_connections[agentName]) {
+-                console.warn(`Agent ${agentName} tried to send a message but is not logged in`);
++            const recipient = agent_connections[agentName]?.socket;
++            if (!recipient?.connected) {
++                console.warn(`Could not deliver message from ${curAgentName}: ${agentName} is offline.`);
+                 return;
+             }
+             console.log(`${curAgentName} sending message to ${agentName}: ${json.message}`);
+-            agent_connections[agentName].socket.emit('chat-message', curAgentName, json);
++            recipient.emit('chat-message', curAgentName, json);
+         });
+ 
+         socket.on('set-agent-settings', (agentName, settings) => {
+diff --git a/src/models/openrouter.js b/src/models/openrouter.js
+index ca0782b..5e891bf 100644
+--- a/src/models/openrouter.js
++++ b/src/models/openrouter.js
+@@ -1,6 +1,31 @@
++import { spawn } from 'node:child_process';
++import { randomUUID } from 'node:crypto';
++import { stat, writeFile } from 'node:fs/promises';
+ import OpenAIApi from 'openai';
+-import { getKey, hasKey } from '../utils/keys.js';
++import { getKey } from '../utils/keys.js';
+ import { strictFormat } from '../utils/text.js';
++import { recordModelLatency } from '../agent/training_trace.js';
++
++const budgetCooldown = './bots/element-x-openrouter.cooldown';
++const recoveryMs = 60_000;
++const switchToRecovery = Symbol('switchToRecovery');
++let workerSlot = Promise.resolve();
++
++function isInFlightLimit(error) {
++    const metadata = error.error?.metadata;
++    return error.status === 402 && (metadata?.limit_source === 'openrouter_in_flight_budget' ||
++        metadata?.reason === 'in_flight_budget_exhausted');
++}
++
++async function budgetRecoveryActive() {
++    try {
++        const { mtimeMs } = await stat(budgetCooldown);
++        return Date.now() - mtimeMs < recoveryMs;
++    } catch (error) {
++        if (error.code === 'ENOENT') return false;
++        throw error;
++    }
++}
+ 
+ export class OpenRouter {
+     static prefix = 'openrouter';
+@@ -21,7 +46,94 @@ export class OpenRouter {
+         this.openai = new OpenAIApi(config);
+     }
+ 
+-    async sendRequest(turns, systemMessage, stop_seq='*') {
++    async withBudgetLock(exclusive, timing, callback) {
++        const queuedAt = performance.now();
++        const lock = spawn('flock', [
++            exclusive ? '--exclusive' : '--shared', './bots/element-x-openrouter.lock',
++            'sh', '-c', 'printf "locked\n"; cat >/dev/null'
++        ], { stdio: ['pipe', 'pipe', 'inherit'] });
++        lock.stdin.on('error', () => {});
++        try {
++            try {
++                await new Promise((resolve, reject) => {
++                    lock.stdout.once('data', resolve);
++                    lock.once('error', reject);
++                    lock.once('exit', code => reject(new Error(`OpenRouter lock exited: ${code}`)));
++                });
++            } finally {
++                timing.queueMs += performance.now() - queuedAt;
++            }
++            return await callback();
++        } finally {
++            lock.stdin.end();
++        }
++    }
++
++    async requestCompletion(pack, timing) {
++        // Each worker serializes its own decision and utility calls.
++        const queuedAt = performance.now();
++        const previous = workerSlot;
++        let release;
++        workerSlot = new Promise(resolve => { release = resolve; });
++        try {
++            await previous;
++            timing.queueMs += performance.now() - queuedAt;
++            return await this.requestWithRetry(pack, timing);
++        } finally {
++            release();
++        }
++    }
++
++    async requestOnce(pack, timing) {
++        const send = async (recovering) => {
++            if (recovering) timing.recovery = true;
++            const requestStarted = performance.now();
++            timing.firstRequestAt ??= new Date().toISOString();
++            timing.attempts++;
++            try {
++                try {
++                    return await this.openai.chat.completions.create(pack);
++                } finally {
++                    timing.requestMs += performance.now() - requestStarted;
++                    timing.lastRequestEndedAt = new Date().toISOString();
++                }
++            } catch (error) {
++                if (isInFlightLimit(error)) {
++                    timing.inFlightRejections++;
++                    await writeFile(budgetCooldown, '', { mode: 0o600 });
++                    if (!recovering) console.warn('OpenRouter budget recovery activated:', this.model_name);
++                }
++                throw error;
++            }
++        };
++
++        const recovering = await budgetRecoveryActive();
++        const reply = await this.withBudgetLock(recovering, timing, async () => {
++            // A rejection may have activated recovery while this request waited.
++            if (!recovering && await budgetRecoveryActive()) return switchToRecovery;
++            return send(recovering);
++        });
++        if (reply === switchToRecovery) return this.withBudgetLock(true, timing, () => send(true));
++        return reply;
++    }
++
++    async requestWithRetry(pack, timing) {
++        const maxRetries = 5;
++        for (let attempt = 0; ; attempt++) {
++            try {
++                return await this.requestOnce(pack, timing);
++            } catch (error) {
++                if (!isInFlightLimit(error) || attempt === maxRetries) throw error;
++                const retryAfter = error.headers?.get?.('retry-after') ?? error.headers?.['retry-after'];
++                const delay = Math.max(1000 * 2 ** attempt, (Number(retryAfter) || 0) * 1000);
++                const retryStarted = performance.now();
++                await new Promise(resolve => setTimeout(resolve, delay + Math.random() * 500));
++                timing.retryMs += performance.now() - retryStarted;
++            }
++        }
++    }
++
++    async sendRequest(turns, systemMessage, stop_seq='*', trace=null) {
+         let messages = [{ role: 'system', content: systemMessage }, ...turns];
+         messages = strictFormat(messages);
+ 
+@@ -29,26 +141,50 @@ export class OpenRouter {
+         const pack = {
+             model: this.model_name,
+             messages,
++            max_tokens: 768,
+             stop: stop_seq
+         };
+ 
+         let res = null;
++        const requestId = randomUUID();
++        const started = performance.now();
++        const timing = { queueMs: 0, requestMs: 0, retryMs: 0, attempts: 0, inFlightRejections: 0 };
++        let status = 'error';
++        let finishReason = null;
+         try {
+             console.log('Awaiting openrouter api response...');
+-            let completion = await this.openai.chat.completions.create(pack);
++            const completion = await this.requestCompletion(pack, timing);
+             if (!completion?.choices?.[0]) {
++                status = 'no_choice';
+                 console.error('No completion or choices returned:', completion);
+                 return 'No response received.';
+             }
+-            if (completion.choices[0].finish_reason === 'length') {
+-                throw new Error('Context length exceeded');
++            const choice = completion.choices[0];
++            res = choice.message?.content ?? '';
++            finishReason = choice.finish_reason;
++            status = finishReason === 'length' ? 'truncated' : res.trim() ? 'ok' : 'empty';
++            trace?.({ requestId, input: pack, output: res, finishReason });
++            if (choice.finish_reason === 'length') {
++                console.warn('OpenRouter response hit the output token limit:', this.model_name);
++            }
++            if (!res.trim()) {
++                console.warn('OpenRouter returned no text:', this.model_name, choice.finish_reason);
++            } else {
++                console.log('Received.');
+             }
+-            console.log('Received.');
+-            res = completion.choices[0].message.content;
+         } catch (err) {
+-            console.error('Error while awaiting response:', err);
++            status = 'error';
++            console.error('OpenRouter response failed:', err.status || err.name || 'request error', err.error?.metadata?.limit_source || err.code || '');
+             // If the error indicates a context-length problem, we can slice the turns array, etc.
+             res = 'My brain disconnected, try again.';
++        } finally {
++            recordModelLatency({ request_id: requestId, model: this.model_name,
++                phase: trace ? 'decision' : 'utility', status, finish_reason: finishReason,
++                queue_ms: Math.round(timing.queueMs), request_ms: Math.round(timing.requestMs),
++                retry_ms: Math.round(timing.retryMs), total_ms: Math.round(performance.now() - started),
++                attempts: timing.attempts, in_flight_rejections: timing.inFlightRejections,
++                request_slot_mode: timing.recovery ? 'shared-recovery' : 'independent',
++                first_request_at: timing.firstRequestAt, last_request_ended_at: timing.lastRequestEndedAt });
+         }
+         return res;
+     }
+@@ -74,4 +210,4 @@ export class OpenRouter {
+     async embed(text) {
+         throw new Error('Embeddings are not supported by Openrouter.');
+     }
+-}
+\ No newline at end of file
++}
+diff --git a/src/models/prompter.js b/src/models/prompter.js
+index d24b88b..8f0853c 100644
+--- a/src/models/prompter.js
++++ b/src/models/prompter.js
+@@ -211,7 +211,7 @@ export class Prompter {
+         this.last_prompt_time = Date.now();
+     }
+ 
+-    async promptConvo(messages) {
++    async promptConvo(messages, trace=null) {
+         this.most_recent_msg_time = Date.now();
+         let current_msg_time = this.most_recent_msg_time;
+ 
+@@ -224,9 +224,12 @@ export class Prompter {
+             let prompt = this.profile.conversing;
+             prompt = await this.replaceStrings(prompt, messages, this.convo_examples);
+             let generation;
++            let exchange;
+ 
+             try {
+-                generation = await this.chat_model.sendRequest(messages, prompt);
++                const requestTurns = messages.map(message => ({ ...message }));
++                generation = await this.chat_model.sendRequest(requestTurns, prompt, undefined,
++                    trace ? value => { exchange = value; } : null);
+                 if (typeof generation !== 'string') {
+                     console.error('Error: Generated response is not a string', generation);
+                     throw new Error('Generated response is not a string');
+@@ -255,6 +258,7 @@ export class Prompter {
+                 generation = afterThink
+             }
+ 
++            trace?.(exchange);
+             return generation;
+         }
+ 
+diff --git a/src/process/agent_process.js b/src/process/agent_process.js
+index 4f7823e..a148e11 100644
+--- a/src/process/agent_process.js
++++ b/src/process/agent_process.js
+@@ -1,3 +1,4 @@
++import { readFileSync } from 'node:fs';
+ import { spawn } from 'child_process';
+ import { fileURLToPath } from 'url';
+ import { logoutAgent } from '../mindcraft/mindserver.js';
+@@ -8,13 +9,15 @@ export class AgentProcess {
+     constructor(name, port) {
+         this.name = name;
+         this.port = port;
++        this.earlyRestarts = 0;
++        this.restartTimer = null;
+     }
+ 
+     start(load_memory=false, init_message=null, count_id=0) {
+         this.count_id = count_id;
+         this.running = true;
+ 
+-        let args = [init_agent_path, this.name];
++        let args = ["--max-old-space-size=768", init_agent_path, this.name];
+         args.push('-n', this.name);
+         args.push('-c', count_id);
+         if (load_memory)
+@@ -28,8 +31,22 @@ export class AgentProcess {
+             stderr: 'inherit',
+         });
+         
+-        let last_restart = Date.now();
++        const last_restart = Date.now();
++        const memoryGuard = setInterval(() => {
++            try {
++                const status = readFileSync(`/proc/${agentProcess.pid}/status`, 'utf8');
++                const rssKb = Number(status.match(/^VmRSS:\s+(\d+)/m)?.[1]);
++                if (rssKb > 960 * 1024) {
++                    console.warn(`Memory guard recycling ${this.name}: ${Math.round(rssKb / 1024)} MiB RSS`);
++                    agentProcess.kill('SIGTERM');
++                }
++            } catch (error) {
++                if (error.code !== 'ENOENT' && error.code !== 'ESRCH') console.warn('Memory guard:', error.code ?? error.name);
++            }
++        }, 2000);
++        memoryGuard.unref();
+         agentProcess.on('exit', (code, signal) => {
++            clearInterval(memoryGuard);
+             console.log(`Agent process exited with code ${code} and signal ${signal}`);
+             this.running = false;
+             logoutAgent(this.name);
+@@ -40,18 +57,24 @@ export class AgentProcess {
+             }
+ 
+             if (code !== 0 && signal !== 'SIGINT') {
+-                // agent must run for at least 10 seconds before restarting
+-                if (Date.now() - last_restart < 10000) {
+-                    console.error(`Agent process exited too quickly and will not be restarted.`);
++                const early = Date.now() - last_restart < 10000;
++                this.earlyRestarts = early ? this.earlyRestarts + 1 : 0;
++                if (this.earlyRestarts > 3) {
++                    console.error(`${this.name}: retry limit reached after repeated early exits.`);
+                     return;
+                 }
+-                console.log('Restarting agent...');
+-                this.start(true, 'Agent process restarted.', count_id, this.port);
+-                last_restart = Date.now();
++                const delay = early ? 2000 * 2 ** (this.earlyRestarts - 1) : 1000;
++                console.log(`Restarting agent ${this.name} in ${delay} ms.`);
++                this.restartTimer = setTimeout(() => {
++                    this.restartTimer = null;
++                    this.start(true, 'Agent process restarted.', count_id);
++                }, delay);
++
+             }
+         });
+     
+         agentProcess.on('error', (err) => {
++            clearInterval(memoryGuard);
+             console.error('Agent process error:', err);
+         });
+ 
+@@ -59,6 +82,8 @@ export class AgentProcess {
+     }
+ 
+     stop() {
++        clearTimeout(this.restartTimer);
++        this.restartTimer = null;
+         if (!this.running) return;
+         this.process.kill('SIGINT');
+     }
+diff --git a/dashboard-camera.cjs b/dashboard-camera.cjs
+new file mode 100644
+index 0000000..c745e6f
+--- /dev/null
++++ b/dashboard-camera.cjs
+@@ -0,0 +1,43 @@
++const fs = require('node:fs');
++const { execFile } = require('node:child_process');
++const mineflayer = require('mineflayer');
++const { mineflayer: viewer } = require('prismarine-viewer');
++const names = new Set(['Gpt', 'Gemini', 'Claude']);
++const observer = 'DashboardCam';
++const lease = '../run-logs/camera-lease.json';
++
++function consoleCommand(command) {
++  execFile('tmux', ['-L', 'element-x', 'send-keys', '-t', 'minecraft:world', command, 'Enter'], error => {
++    if (error) console.warn('Camera could not reach server console');
++  });
++}
++
++const bot = mineflayer.createBot({
++  host: '127.0.0.1', port: 25565, version: '1.21.6', username: observer,
++  auth: 'offline', physicsEnabled: false,
++});
++let timer;
++function follow() {
++  let request;
++  try { request = JSON.parse(fs.readFileSync(lease, 'utf8')); } catch {}
++  if (!request || Date.now() - request.at > 18000 || !names.has(request.target)) {
++    bot.end('Dashboard camera lease expired');
++    return;
++  }
++  // This command moves only the dedicated spectator account.
++  consoleCommand(`tp ${observer} ${request.target}`);
++}
++bot.once('spawn', () => {
++  consoleCommand(`gamemode spectator ${observer}`);
++  viewer(bot, { host: '127.0.0.1', port: 3000, viewDistance: 2, firstPerson: true });
++  follow();
++  timer = setInterval(follow, 1000);
++});
++bot.on('kicked', () => bot.end('Spectator disconnected'));
++bot.on('error', error => { console.warn('Dashboard spectator:', error.code ?? error.name); bot.end(); });
++bot.once('end', () => {
++  clearInterval(timer);
++  bot.viewer?.close();
++  setTimeout(() => process.exit(0), 500).unref();
++});
++process.once('SIGTERM', () => bot.end('Dashboard stopped camera'));
+diff --git a/src/agent/experiment_telemetry.js b/src/agent/experiment_telemetry.js
+new file mode 100644
+index 0000000..db4d907
+--- /dev/null
++++ b/src/agent/experiment_telemetry.js
+@@ -0,0 +1,47 @@
++import { appendFileSync } from 'node:fs';
++
++function record(agent, record) {
++    try {
++        appendFileSync('../run-logs/agent-telemetry.jsonl', JSON.stringify({
++            at: new Date().toISOString(), agent: agent.name, ...record
++        }) + '\n');
++    } catch (error) {
++        console.warn('Experiment telemetry write failed:', error.code ?? error.name);
++    }
++}
++
++export function startExperimentTelemetry(agent) {
++    const sample = () => {
++        const position = agent.bot.entity?.position;
++        if (!position || ![position.x, position.y, position.z].every(Number.isFinite)) return;
++        record(agent, {
++            kind: 'position', dimension: agent.bot.game.dimension ?? 'unknown',
++            x: +position.x.toFixed(2), y: +position.y.toFixed(2), z: +position.z.toFixed(2),
++            health: agent.bot.health, food: agent.bot.food, action: agent.actions.currentActionLabel
++        });
++    };
++    sample();
++    const timer = setInterval(sample, 5000);
++    timer.unref();
++    agent.bot.once('end', () => clearInterval(timer));
++}
++
++export function recordExperimentAction(agent, action, result) {
++    const output = typeof result === 'string' ? result : '';
++    const failure = /\b(?:failed|timed out|timeout|interrupted|invalid|aborted)\b|\bcould not\b|\bno .{0,45} (?:found|nearby)\b/im.test(output);
++    const success = /^\s*(?:Successfully |(?:Placed|Equipped|Crafted|Smelted|Discarded|Collected|Gave) [1-9]|(?:Placed|Equipped) (?:a |an |the )?\w)/im.test(output);
++    record(agent, { kind: 'action', action: action.slice(1),
++        result: failure ? 'Failed' : success ? 'Confirmed success' : 'Unclassified' });
++}
++
++export function startWorkerMemoryTelemetry(agent) {
++    const logMemory = () => {
++        const { heapUsed, rss } = process.memoryUsage();
++        record(agent, { kind: 'memory', pid: process.pid, heapMiB: Math.round(heapUsed / 1048576),
++            rssMiB: Math.round(rss / 1048576), action: agent.actions.currentActionLabel });
++    };
++    logMemory();
++    const timer = setInterval(logMemory, 5000);
++    timer.unref();
++    agent.bot.once('end', () => clearInterval(timer));
++}
+diff --git a/src/agent/training_trace.js b/src/agent/training_trace.js
+new file mode 100644
+index 0000000..7a7d391
+--- /dev/null
++++ b/src/agent/training_trace.js
+@@ -0,0 +1,38 @@
++import { appendFile } from 'node:fs/promises';
++import { randomUUID } from 'node:crypto';
++
++const session = randomUUID();
++const run = process.env.MC_EXPERIMENT_RUN_ID || 'local-01';
++let queue = Promise.resolve();
++let pending = 0;
++const secret = /\b(?:sk-(?:or-v1-|proj-)?[A-Za-z0-9_-]{20,}|Bearer\s+[A-Za-z0-9._-]{16,})\b/gi;
++
++function enqueue(path, record) {
++    if (pending >= 64) {
++        console.warn('Experiment trace queue full; event dropped:', record.kind);
++        return;
++    }
++    const row = JSON.stringify({ at: new Date().toISOString(), run, ...record },
++        (_, value) => typeof value === 'string' ? value.replace(secret, '[REDACTED]') : value);
++    pending++;
++    queue = queue.then(() => appendFile(path, row + '\n', { mode: 0o600 }))
++        .catch(error => console.warn('Experiment trace write failed:', error.code))
++        .finally(() => { pending--; });
++}
++
++export function trainingEvent(agent, event) {
++    enqueue(`../training/raw/${agent}.jsonl`, { schema: 1, session, agent, ...event });
++}
++
++export function recordModelLatency(event) {
++    enqueue('../run-logs/model-latency.jsonl', { schema: 1, session, kind: 'model_latency', ...event });
++}
++
++export function recordDecision(agent, source, exchange, chosen) {
++    if (!exchange || !chosen?.trim() || !exchange.output?.trim() ||
++        ['My brain disconnected, try again.', 'No response received.'].includes(exchange.output.trim())) return null;
++    const id = randomUUID();
++    trainingEvent(agent, { kind: 'decision', id, source, request_id: exchange.requestId, input: exchange.input,
++        output: exchange.output, selected_text: chosen, finish_reason: exchange.finishReason });
++    return id;
++}

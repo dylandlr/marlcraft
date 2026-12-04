@@ -1,0 +1,11 @@
+server-ip=127.0.0.1
+server-port=25565
+online-mode=false
+enforce-secure-profile=false
+gamemode=survival
+difficulty=normal
+level-name=world
+level-seed=element-x-survival
+max-players=6
+pause-when-empty-seconds=1
+spawn-protection=16
