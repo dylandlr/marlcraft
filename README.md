@@ -5,18 +5,6 @@ A local multi-agent Minecraft survival experiment with live spectator views, dec
 
 [Colony](colony/README.md) extends the experiment to ten model families and compares private mail with a persistent public board.
 
-[Challenge menu](https://www.youtube.com/watch?v=MmOXAeIpyO8&t=457s)
-
-## protocol
-
-1. **Start a fresh shared survival world.** With challenge access, join `play.kradle.ai` in Minecraft and open **Games → Experimental challenges → Element X Survival** (Eye of Ender). The server answered its Java status request on December 2, 2026. Access to the specific menu entry requires verification in-game. For a local run, use the launcher below.
-2. **Observe through day 39.** Start all three agents together at world spawn. Let them choose roles and goals. Keep the host in spectator mode and leave starter inventories empty. Record the seed, version, difficulty, model IDs, start time, and any messages or game changes from the host. Use the same broad instruction for all agents if the harness needs one: “Play survival Minecraft, choose your own goals, and coordinate with the other players when useful.”
-3. **Record the day-39 state before any help.** Capture a view of the base, count deaths by agent if continuous logs are available, and record milestones such as shelter, food production, Nether entry, fortress discovery, blaze rod acquisition, and End entry. Record elapsed real time as well as Minecraft days. At standard game speed with no skipped nights, day 39 begins about 12 hours 40 minutes after the start of day 1.
-4. **Continue without help or reproduce the assisted sequence.** For a comparison, run the same seed twice, using a fresh world each time, and stop both at the end of day 44. In the assisted run, share pearls, blaze rods, and diamonds on day 39 and log the exact amounts. Once the team reaches the End, give them half an in-game day to remove crystals, then remove the remaining ones if needed. Report the count they destroyed first. After the dragon dies, give an End City location if the team stalls. This is a documented substitute for the host’s unspecified location assistance.
-5. **Log who did what.** Use [observations.csv](observations.csv) for milestone evidence, deaths, recoveries, and host actions. Score team progress from game events or footage. Treat chat claims as unverified until the world or inventory confirms them. Capture the dragon outcome and elytra outcome with their preceding interventions.
-
-The hosted challenge is the closest match. The local fallback uses the same nominal models in Mindcraft, whose command set, perception, survival behaviors, and decision timing differ from Kradle’s. The local run tests the same open-ended survival question. End-to-end Nether and End progression in this fallback is unverified. [Kradle’s agent interface](https://www.kradle.ai/bench/methodology) · [Mindcraft](https://github.com/mindcraft-bots/mindcraft)
-
 ## Run locally
 
 Use Minecraft Java Edition 1.21.6 and a fresh survival world. Copy [server.properties.example](server.properties.example) to `server/server.properties` for a loopback-only server with the reproduction seed. Supply the Minecraft server JAR and Java 21 separately. After accepting the Minecraft EULA, start the server in `server/` with `java -Xms1G -Xmx3G -jar server.jar nogui`. Set `OPENROUTER_API_KEY` in your shell before starting the bots. The long run sends continuous billable model requests.
